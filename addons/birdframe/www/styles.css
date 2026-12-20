@@ -1988,4 +1988,28 @@ body.av-no-picker .name-strip, body.av-picker-top .name-strip { bottom: 18px; }
 
 /* Seasonal christmas theme parks a small tree in the bottom-right corner
    (seasonal.js); keep the bottom-right clock/weather block clear of it. */
-.av-seasonal-tree .wall-widgets[data-corner="bottom-right"] { right: calc(clamp(40px, 8%, 72px) + 24px); }
+.av-seasonal-tree .wall-widgets[data-corner="bottom-right"] { right: calc(clamp(72px, 16%, 150px) + 28px); }
+
+/* Seasonal christmas + analog main-widget clock (seasonal.js): the tree is
+   drawn behind the dial, which hangs in its branches like a giant
+   ornament. #wwClock grows to the tree's footprint (dial at ~64% down; tree 2.1D wide x 2.8D tall) so
+   the flock packs around the whole tree; --ww-tree-d is the dial size. */
+.av-seasonal-dial .wall-widgets[data-corner="center"] #wwClock {
+  --ww-tree-d: clamp(150px, 21vmin, 280px);
+  position: relative; isolation: isolate;
+  padding: calc(var(--ww-tree-d) * 1.292) calc(var(--ww-tree-d) * 0.55) calc(var(--ww-tree-d) * 0.508);
+}
+.av-seasonal-dial .wall-widgets[data-corner="center"] .ww-dial { --ww-dial-size: var(--ww-tree-d); }
+.av-dial-tree {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; z-index: -1; pointer-events: none;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4));
+}
+.av-seasonal-dial .ww-dial::before {
+  content: ""; position: absolute; inset: -2%; border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 0 0 3px #c9a24a, 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+.av-seasonal-dial .ww-dial-name {
+  background: var(--paper); border-radius: 10px; padding: 1px 9px;
+}

@@ -318,20 +318,24 @@
     document.head.appendChild(s);
   });
   function loadApp() {
-    var a = document.createElement('script'); a.src = './apt.js'; document.head.appendChild(a);
-    // Optional seasonal overlay (off unless ?theme=winter|christmas|auto or
-    // AV_CONFIG.seasonalTheme is set; ?snow=<n> scales the snow).
+    var a = document.createElement('script'); a.src = './apt.js';
+    // Seasonal overlay loads after the app so it can see the clock dial.
+    a.onload = loadSeasonal;
+    document.head.appendChild(a);
+  }
+  // Optional seasonal overlay (off unless ?theme=winter|christmas|auto or
+  // AV_CONFIG.seasonalTheme is set; ?snow=<n> scales the snow).
+  function loadSeasonal() {
     var cfg = window.AV_CONFIG || {};
     var q = new URLSearchParams(location.search);
     var theme = q.get('theme') || cfg.seasonalTheme || 'none';
-    if (theme !== 'none') {
-      var sn = document.createElement('script'); sn.src = './seasonal.js';
-      sn.onload = function () {
-        var d = q.get('snow') != null ? +q.get('snow') : (cfg.snowDensity == null ? 1 : +cfg.snowDensity);
-        HABirdSeasonal.mount(document.body, theme, d);
-      };
-      document.head.appendChild(sn);
-    }
+    if (theme === 'none') return;
+    var sn = document.createElement('script'); sn.src = './seasonal.js';
+    sn.onload = function () {
+      var d = q.get('snow') != null ? +q.get('snow') : (cfg.snowDensity == null ? 1 : +cfg.snowDensity);
+      HABirdSeasonal.mount(document.body, theme, d);
+    };
+    document.head.appendChild(sn);
   }
 })();
 </script>

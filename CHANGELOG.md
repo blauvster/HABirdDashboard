@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.9.1 — 2026-12-20
+
+### Changed
+- **Seasonal christmas theme: bigger tree, hung with the analog clock.** The
+  corner tree is roughly twice the size (`clamp(72px, 16%, 150px)`). When the
+  analog Audubon dial is the main widget (`clock_style: analog | both` with
+  `clock_placement: main`), the tree is drawn behind the dial instead, so the
+  dial hangs in its branches like a giant ornament; the clock block takes the
+  tree's footprint so the flock packs around it. Otherwise the corner tree is
+  used and the clock/weather block shifts clear of it.
+- Standalone page: the seasonal overlay now loads after the app so it can
+  see the clock dial.
+
 ## v1.9.0 — 2026-12-20
 
 ### Added
