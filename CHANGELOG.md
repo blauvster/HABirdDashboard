@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.9.0 — 2026-12-20
+
+### Added
+- **Seasonal theme overlay** (optional, off by default): new `seasonal_theme`
+  card option - `none` | `winter` (falling snow) | `christmas` (snow, a string
+  of twinkling lights along the top edge and a small bird-decorated tree
+  bottom-right) | `auto` (christmas during December, otherwise none) - plus
+  `snow_density` (snow amount multiplier, 0 = no snow). Click-through layer
+  that never blocks the card; honours `prefers-reduced-motion` (one static
+  snow frame, no animation). In christmas mode the bottom-right clock/weather
+  block shifts left to clear the tree. Both options are in the visual editor.
+- The standalone page can preview it with `?theme=winter|christmas|auto` and
+  `?snow=<n>`.
+
 ## v1.8.0 — 2026-09-14
 
 ### Added
