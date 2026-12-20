@@ -262,6 +262,12 @@ tap_action: both             # both (open details + play call, default) |
 xeno_canto_key: ""           # free key from xeno-canto.org/account; enables the
                              #   reference-call feature below (empty = off)
 audio_boost: 24              # recording playback boost in dB, 0-48 (0 = off) - for quiet mics
+seasonal_theme: none         # none | winter (falling snow) | christmas (snow +
+                             #   twinkling lights along the top + a small tree
+                             #   bottom-right) | auto (christmas in December,
+                             #   otherwise none). Click-through overlay; honours
+                             #   prefers-reduced-motion (one static frame)
+snow_density: 1              # snow amount multiplier (0 = no snow)
 clock: true                  # time + date in a corner of the collage
 audubon_clock_device: ""     # optional: bind the dial to a BirdNET-Go Audubon
                              #   Clock integration device instead of computing

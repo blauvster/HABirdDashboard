@@ -1985,3 +1985,7 @@ body.av-no-picker .name-strip, body.av-picker-top .name-strip { bottom: 18px; }
 }
 .rec-row .flag:disabled { cursor: default; }
 .rec-row.flagged .when, .rec-row.flagged .conf { text-decoration: line-through; opacity: 0.55; }
+
+/* Seasonal christmas theme parks a small tree in the bottom-right corner
+   (seasonal.js); keep the bottom-right clock/weather block clear of it. */
+.av-seasonal-tree .wall-widgets[data-corner="bottom-right"] { right: calc(clamp(40px, 8%, 72px) + 24px); }
