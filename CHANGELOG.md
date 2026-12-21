@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.9.3 — 2026-12-21
+
+### Fixed
+- **Analog dial hub (`clock_style: both`): temperature and conditions stay on
+  one line.** "37° CLEAR, NIGHT" used to wrap onto two lines inside the hub.
+  The line is now wider, slightly smaller and tighter, and a very long
+  condition string is ellipsised instead of wrapping.
+
 ## v1.9.2 — 2026-12-21
 
 ### Fixed

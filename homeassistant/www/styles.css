@@ -1785,7 +1785,7 @@ body.av-local #dd-items  { display: block; }
 .ww-dial-center {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   display: flex; flex-direction: column; align-items: center; gap: 1px;
-  width: 56%;
+  width: 80%;
   text-align: center;
   pointer-events: none;
 }
@@ -1806,9 +1806,12 @@ body.av-local #dd-items  { display: block; }
   letter-spacing: 0.01em;
 }
 .ww-dial-wx {
-  font: clamp(10px, calc(var(--ww-dial-size, 184px) * 0.065), 18px)/1.3 var(--av-font-mono);
-  letter-spacing: 0.08em; text-transform: uppercase;
+  font: clamp(9px, calc(var(--ww-dial-size, 184px) * 0.052), 15px)/1.3 var(--av-font-mono);
+  letter-spacing: 0.04em; text-transform: uppercase;
   color: var(--ink-soft);
+  /* temperature + conditions stay on ONE line ("37° CLEAR, NIGHT"); only a
+     very long condition string is ellipsised, never wrapped. */
+  white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
 }
 .ww-dial-wx:empty { display: none; }
 /* Active / hovered hour's species - a caption line under the dial. One
