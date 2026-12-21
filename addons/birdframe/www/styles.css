@@ -1825,6 +1825,8 @@ body.av-local #dd-items  { display: block; }
   letter-spacing: 0.14em; text-transform: uppercase;
   color: var(--ink-soft);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  /* in front of the tree / dial plate / anything else that overlaps it */
+  position: relative; z-index: 5;
 }
 .ww-dial-name:empty { display: none; }
 /* ---- Calendar (calendar: true) ---- */
@@ -2000,7 +2002,7 @@ body.av-no-picker .name-strip, body.av-picker-top .name-strip { bottom: 18px; }
 .av-seasonal-dial .wall-widgets[data-corner="center"] #wwClock {
   /* The tree is 2.8D tall x 2.1D wide, so D (the dial) is capped to what
      fits the card whatever clock_size asks for (--ww-user-d). */
-  --ww-tree-d: clamp(110px, min(var(--ww-user-d, 21vmin), 30vh, 40vw), 300px);
+  --ww-tree-d: clamp(110px, min(var(--ww-user-d, 21vmin), 24vh, 34vw), 300px);
   position: relative; isolation: isolate;
   padding: calc(var(--ww-tree-d) * 1.292) calc(var(--ww-tree-d) * 0.55) calc(var(--ww-tree-d) * 0.508);
 }

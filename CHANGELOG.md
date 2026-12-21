@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.9.4 — 2026-12-21
+
+### Changed
+- **New christmas tree artwork** (candlelit spruce) for the seasonal theme, in
+  both the corner and the hung-with-the-analog-dial layouts. The artwork fills
+  its frame edge to edge, so the dial-in-tree size cap is tightened to 24% of
+  the card's height and 34% of its width so the whole tree still fits.
+- The bird-name caption under the analog dial is raised to the front, so
+  nothing overlapping it (tree branches, the dial plate) can cover it.
+
 ## v1.9.3 — 2026-12-21
 
 ### Fixed
