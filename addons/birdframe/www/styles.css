@@ -1995,11 +1995,13 @@ body.av-no-picker .name-strip, body.av-picker-top .name-strip { bottom: 18px; }
    ornament. #wwClock grows to the tree's footprint (dial at ~64% down; tree 2.1D wide x 2.8D tall) so
    the flock packs around the whole tree; --ww-tree-d is the dial size. */
 .av-seasonal-dial .wall-widgets[data-corner="center"] #wwClock {
-  --ww-tree-d: clamp(150px, 21vmin, 280px);
+  /* The tree is 2.8D tall x 2.1D wide, so D (the dial) is capped to what
+     fits the card whatever clock_size asks for (--ww-user-d). */
+  --ww-tree-d: clamp(110px, min(var(--ww-user-d, 21vmin), 30vh, 40vw), 300px);
   position: relative; isolation: isolate;
   padding: calc(var(--ww-tree-d) * 1.292) calc(var(--ww-tree-d) * 0.55) calc(var(--ww-tree-d) * 0.508);
 }
-.av-seasonal-dial .wall-widgets[data-corner="center"] .ww-dial { --ww-dial-size: var(--ww-tree-d); }
+.av-seasonal-dial .wall-widgets[data-corner="center"] .ww-dial { --ww-dial-size: var(--ww-tree-d) !important; }
 .av-dial-tree {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: contain; z-index: -1; pointer-events: none;

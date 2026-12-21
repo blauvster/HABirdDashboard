@@ -233,7 +233,7 @@
       img.alt = ''; img.draggable = false; img.src = TREE_SRC;
       block.insertBefore(img, block.firstChild);
       var size = dial.style.getPropertyValue('--ww-dial-size');
-      if (size) block.style.setProperty('--ww-tree-d', size);
+      if (size) block.style.setProperty('--ww-user-d', size);   // capped to the card in styles.css
       host.classList.add('av-seasonal-dial');
       el.setAttribute('no-tree', '');
       // the block just changed size: let the app repack around it

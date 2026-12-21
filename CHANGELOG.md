@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.9.2 — 2026-12-21
+
+### Fixed
+- **Seasonal christmas tree no longer overflows the card.** With the analog
+  dial hung in the tree, a large `clock_size` scaled the whole tree with it,
+  pushing the dial off the card and over the view picker. The dial (and so
+  the tree) is now capped to what fits the card - 30% of its height and 40%
+  of its width - whatever `clock_size` asks for.
+
 ## v1.9.1 — 2026-12-20
 
 ### Changed
