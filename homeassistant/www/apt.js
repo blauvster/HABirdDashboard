@@ -1540,85 +1540,76 @@
   }
 
   // ---- Static illustration resolver ----
-  // The PHP cutout.php walked illustration -> photo-cutout -> Wikipedia
-  // fallbacks server-side. Served statically, the <img> itself walks the
-  // chain instead: start at the bundled illustration and step down on
-  // each onerror. data-fb tracks the step so a missing file can't loop.
+  // Never request an image that isn't there: a run of 404s gets the viewer
+  // banned by intrusion blockers (CrowdSec and friends) in front of Home
+  // Assistant. DIMS (masks.js) lists every bundled illustration, one entry
+  // per species+pose, and every photo cutout has an illustration too, so
+  // it is the whole list of what can be asked for.
   function assetSrc(sci, pose) {
     return './assets/illustrations/' + slugify(sci) + (pose === 2 ? '-2' : '') + '.png';
   }
-  function cutoutSrc(sci) {
-    return './assets/cutouts/' + slugify(sci) + '.png';
+  function hasArt(sci, pose) {
+    return Object.prototype.hasOwnProperty.call(DIMS, slugify(sci) + (pose === 2 ? '-2' : ''));
   }
-  // A locally-cached copy of this species' artwork, if the BirdNET-Go
-  // Audubon Clock integration (custom_components/habird) has already
-  // fetched it - see that integration's cache.py, which mirrors the same
-  // CDN this card falls back to by default. Always same-origin (this page
-  // only ever runs inside Home Assistant's own frontend), so a bare
-  // absolute path resolves correctly with no base-URL plumbing. Perched
-  // pose (or its photo-cutout fallback) only - the integration never
-  // caches the flight pose - so this is tried first regardless of the
-  // pose actually wanted; a miss (never cached, or a flight pose was
-  // wanted) falls through to the real illustration via __birdImgErr below.
+  // URL of the BirdNET-Go Audubon Clock integration's cached copy of this
+  // species' artwork (custom_components/habird/cache.py), or '' when there
+  // is none. The integration only holds the species it has put on its clock,
+  // so ask its sensors (the art_url attribute) instead of guessing a URL.
+  // The standalone page has no hass object and never uses the cache.
+  var _cachedArt = { states: null, urls: {} };
   function cachedArtSrc(sci) {
-    return '/local/community/habird_cache/art/' + slugify(sci) + '.png';
-  }
-  // Does this species have ANY bundled art at all (illustration or photo
-  // cutout - the same two tiers __birdImgErr falls through below)? Used to
-  // keep the Audubon clock's rim thumbnails from ever landing on a species
-  // that would just render invisible (see the hide branch below) - a blank
-  // rim position reads as broken on a wall display. HEAD probes, same
-  // approach as the detail modal's pose-availability check; memoized since
-  // the same species gets re-checked on every clock reassignment.
-  var _artProbeCache = {};
-  function speciesHasArt(sci) {
-    if (_artProbeCache[sci]) return _artProbeCache[sci];
-    function probe(url) {
-      return fetch(url, { method: 'HEAD', cache: 'no-store' })
-        .then(function (r) { return !!r.ok; })
-        .catch(function () { return false; });
+    var hass = AV_CFG.__getHass && AV_CFG.__getHass();
+    var states = hass && hass.states;
+    if (!states) return '';
+    if (states !== _cachedArt.states) {
+      var urls = {};
+      Object.keys(states).forEach(function (id) {
+        var url = states[id] && states[id].attributes && states[id].attributes.art_url;
+        var m = typeof url === 'string' &&
+          url.match(/\/local\/community\/habird_cache\/art\/([a-z0-9-]+)\.png$/);
+        // Keep the path only: the page is already on Home Assistant's origin.
+        if (m) urls[m[1]] = m[0];
+      });
+      _cachedArt = { states: states, urls: urls };
     }
-    var p = probe(assetSrc(sci, 1)).then(function (ok) {
-      return ok ? true : probe(cutoutSrc(sci));
-    });
-    return (_artProbeCache[sci] = p);
+    return _cachedArt.urls[slugify(sci)] || '';
   }
+  // Keeps the Audubon clock's rim from landing on a species that would
+  // render invisible.
+  function speciesHasArt(sci) {
+    return Promise.resolve(hasArt(sci, 1));
+  }
+  // First URL to try for an <img>: the cached copy if one exists, else the
+  // bundled illustration, else the embedded placeholder.
+  function firstArtSrc(sci, realSrc, pose) {
+    return cachedArtSrc(sci) || (hasArt(sci, pose) ? realSrc : PLACEHOLDER.src);
+  }
+  function showPlaceholder(img) {
+    img.onerror = null;
+    img.src = PLACEHOLDER.src;
+  }
+  // onerror fallback: a file that should exist failed to load (stale cache
+  // entry, self-hosted image_base missing some). Step down once per rung;
+  // data-cache-tried stops the illustration being retried.
   window.__birdImgErr = function (img) {
-    // Optional first rung: a locally-cached copy of the REAL illustration
-    // this element would otherwise load (see cachedArtSrc/data-real-src
-    // above). Callers that don't set data-real-src (most call sites don't
-    // opt in) fall straight through to the unchanged ladder below, exactly
-    // as before this rung existed.
+    var src = img.getAttribute('src') || '';
+    var real = img.getAttribute('data-real-src');
+    var sci = img.getAttribute('data-sci') || '';
     if (!img.hasAttribute('data-cache-tried')) {
       img.setAttribute('data-cache-tried', '1');
-      var real = img.getAttribute('data-real-src');
-      if (real) { img.src = real; return; }
+      var pose = img.getAttribute('data-fb') === '0' ? 2 : 1;
+      if (real && src !== real && hasArt(sci, pose)) { img.src = real; return; }
     }
-    var slug = img.getAttribute('data-slug');
-    var step = +(img.getAttribute('data-fb') || 0);
-    img.setAttribute('data-fb', String(step + 1));
-    if (!slug) { img.onerror = null; img.style.visibility = 'hidden'; return; }
-    if (step === 0) {
-      // Flight illustration missing -> perched illustration.
-      img.src = './assets/illustrations/' + slug + '.png';
-    } else if (step === 1) {
-      // No illustration at all -> background-removed photo cutout.
-      img.src = cutoutSrc(slug);
-    } else {
-      // Nothing bundled for this species - hide rather than show the
-      // browser's broken-image glyph. (Deliberately NOT falling back to
-      // BirdNET-Go's photo proxy: photos break the kachō-e style and
-      // have no silhouette masks. The pipeline in avian/scripts
-      // generates style-matched art for any species instead.)
-      img.onerror = null;
-      img.style.visibility = 'hidden';
+    // Flight illustration failed -> perched illustration.
+    if (img.getAttribute('data-fb') === '0') {
+      img.setAttribute('data-fb', '1');
+      if (hasArt(sci, 1)) { img.src = assetSrc(sci, 1); return; }
     }
+    showPlaceholder(img);
   };
   // Attribute string for collage/atlas <img> tags built via innerHTML.
-  // pose 1 starts at fallback step 1 (its first candidate IS the perched
-  // illustration, so a failure should go straight to the photo cutout).
-  // data-real-src is the illustration __birdImgErr falls to once the
-  // cache-first attempt (the actual initial src at these call sites) misses.
+  // data-fb is the pose (0 = flight, 1 = perched); data-real-src is the
+  // illustration __birdImgErr falls to if the cached copy fails to load.
   function birdImgAttrs(sci, pose) {
     return ' data-slug="' + slugify(sci) + '" data-sci="' + esc(sci) +
       '" data-fb="' + (pose === 2 ? 0 : 1) +
@@ -2696,8 +2687,12 @@
       var slug = pose === 2 ? base + '-2' : base;
       var mask = loadMask(slug);
       if (!mask && pose === 2) { pose = 1; slug = base; mask = loadMask(slug); }
-      if (!mask) return null;
       var d = DIMS[slug];
+      // No illustration for this species: nest the placeholder instead.
+      if (!mask) {
+        MASKS._placeholder = PLACEHOLDER.mask;
+        pose = 1; slug = '_placeholder'; mask = loadMask(slug); d = PLACEHOLDER.dims;
+      }
       var n = +s.n; if (!n || isNaN(n)) n = 1;
       var headDeg = DIRTAB[slug];
       return {
@@ -2872,8 +2867,8 @@
       btn.style.top    = r.y + 'px';
       btn.style.width  = r.fullW + 'px';
       btn.style.height = r.fullH + 'px';
-      // Static bundled illustration; __birdImgErr walks the fallback
-      // chain (flight -> perched -> photo cutout) if a file is missing.
+      // Static bundled illustration; __birdImgErr falls back (cached copy
+      // -> illustration, flight -> perched) if a load fails.
       // Only touched when it actually changes (pose flip / new bird) -
       // re-assigning an identical src can restart the load in some
       // browsers, which is exactly the flash this avoids.
@@ -2892,7 +2887,7 @@
         imgEl.setAttribute('data-real-src', src);
         imgEl.style.visibility = '';
         imgEl.onerror = function () { window.__birdImgErr(imgEl); };
-        imgEl.setAttribute('src', cachedArtSrc(s.sci));
+        imgEl.setAttribute('src', firstArtSrc(s.sci, src, r.pose));
       }
       // Ring flow: rotate the IMG only (never the tile - the tile box stays
       // axis-aligned, so silhouette packing, alpha-mask hit-testing and the
@@ -3672,10 +3667,7 @@
       var win = winBySci[s.sci] || 0;
       var firstMs = Date.parse((s.first_seen || '').replace(' ', 'T'));
       var isLifer = !isAllWindow && !isNaN(firstMs) && firstMs >= windowStartMs;
-      // Try the local Audubon Clock cache first (see cachedArtSrc); the
-      // real illustration (data-real-src, via birdImgAttrs below) is the
-      // __birdImgErr fallback on a cache miss.
-      var imgSrc = cachedArtSrc(s.sci);
+      var imgSrc = firstArtSrc(s.sci, sketchSrc(s.sci, 1), 1);
       // The "all time" window makes the windowed count identical to the
       // all-time count - collapse to a single stat rather than print the
       // same number twice. Otherwise label the count with its span.
@@ -4804,8 +4796,7 @@
   }
 
   function sketchSrc(sci, pose) {
-    // Bundled static illustration. The modal's HEAD probes hit these same
-    // URLs, so a missing pose file 404s and its toggle button hides.
+    // Bundled static illustration. Check hasArt() before requesting it.
     return assetSrc(sci, +pose || 1) + '?v=' + SKETCH_VERSION;
   }
   function openDetailModal(sci) {
@@ -4815,9 +4806,9 @@
     var poseToggle = document.getElementById('modalPoseToggle');
     var poseBtns = [].slice.call(poseToggle.querySelectorAll('button'));
 
-    // Reset the toggle: assume nothing's available, set pose 1 (perched
-    // cutout - every species has it) as the optimistic default. HEAD
-    // probes below toggle each button on/off and pick the best default.
+    // Reset the toggle: assume nothing's available, set pose 1 (perched)
+    // as the optimistic default. The pose check below toggles each button
+    // on/off and picks the best default.
     poseToggle.removeAttribute('data-unavailable');
     poseBtns.forEach(function (b) {
       b.setAttribute('data-unavailable', 'true');
@@ -4833,22 +4824,18 @@
     img.style.visibility = '';
     img.setAttribute('data-slug', slugify(sci));
     img.setAttribute('data-sci', sci);
-    img.setAttribute('data-fb', '1');   // perched start: next stop is the photo cutout
+    img.setAttribute('data-fb', '1');   // perched
     img.onerror = function () { window.__birdImgErr(img); };
-    img.src = sketchSrc(sci, 1);
+    img.src = hasArt(sci, 1) ? sketchSrc(sci, 1) : PLACEHOLDER.src;
     img.alt = sci;
 
-    // Probe each pose's image with HEAD. Build a list of available
-    // poses, then pick the highest-numbered as the default (in-flight
-    // > perched, etc.). When only one pose remains, hide the toggle
-    // entirely - no choice means no UI.
-    var probes = poseBtns.map(function (b) {
+    // Offer only the poses that have art. When only one remains, hide the
+    // toggle entirely - no choice means no UI.
+    var poses = poseBtns.map(function (b) {
       var pose = +b.dataset.pose;
-      return fetch(sketchSrc(sci, pose), { method: 'HEAD', cache: 'no-store' })
-        .then(function (r) { return { pose: pose, btn: b, ok: r.ok }; })
-        .catch(function () { return { pose: pose, btn: b, ok: false }; });
+      return { pose: pose, btn: b, ok: hasArt(sci, pose) };
     });
-    Promise.all(probes).then(function (results) {
+    Promise.resolve(poses).then(function (results) {
       var available = results.filter(function (r) { return r.ok; });
       available.forEach(function (r) { r.btn.removeAttribute('data-unavailable'); });
       results.filter(function (r) { return !r.ok; }).forEach(function (r) {
@@ -6369,7 +6356,7 @@
             // Most likely to be a cache hit of all the card's art: this is
             // exactly the species the habird integration's own chime
             // feature (if installed) already resolved and cached.
-            img.src = cachedArtSrc(a.species);
+            img.src = firstArtSrc(a.species, sketchSrc(a.species, 1), 1);
             img.style.left = (50 + Math.sin(ang) * 39) + '%';
             img.style.top = (50 - Math.cos(ang) * 39) + '%';
             birdsEl.appendChild(img);
@@ -6439,10 +6426,9 @@
           minConfidence: +WALL.clockMinConfidence || 0,
           pool: pool.length ? pool : null,
         }).then(function (res) {
-          // Keep any species with no bundled art (neither illustration nor
-          // photo cutout - see __birdImgErr's fallback chain) out of the
+          // Keep any species with no bundled art (see speciesHasArt) out of the
           // rim assignment entirely, so a position never ends up holding a
-          // bird that just renders invisible. Probe the MATRIX's own
+          // bird that just renders invisible. Check the MATRIX's own
           // species (what assignHours actually draws from), not `pool` -
           // the daily-summary/HA fallback paths return every species
           // regardless of `pool` (see clockHourMatrix's doc comment), so

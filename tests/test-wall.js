@@ -396,10 +396,10 @@ let done = 0;
 // --- Scenario H: a species with no bundled art never lands on the dial ---
 {
   // The owl would naturally win hour 18/19 outright (much stronger signal),
-  // but every illustration/cutout probe for it 404s - it should be left off
+  // but it is not in the bundled art list - it should be left off
   // the dial entirely, with the weaker-but-art-having crow taking its spot
   // via the borrow fallback instead.
-  const noArtBird = { scientific_name: 'Strix varia', common_name: 'Barred Owl',
+  const noArtBird = { scientific_name: 'Strix fictitia', common_name: 'Unillustrated Owl',
     count: 200, max_confidence: 0.9, latest_heard: '19:40:00',
     hourly_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,20,20,0,0,0,0] };
   const hasArtBird = { scientific_name: 'Corvus corax', common_name: 'Common Raven',
@@ -411,10 +411,6 @@ let done = 0;
       wall: { clock: true, clockStyle: 'analog', clockHours: 12 } },
     onFetch: () => (url) => {
       const u = String(url);
-      if (u.indexOf('/assets/') >= 0) {
-        const has404 = u.indexOf('strix-varia') >= 0;
-        return Promise.resolve({ ok: !has404, status: has404 ? 404 : 200 });
-      }
       const p = u.replace('http://ha.local:8080', '');
       if (p.startsWith('/api/v2/analytics/species/daily')) return ok([noArtBird, hasArtBird]);
       return bgData(p) || nf();
@@ -425,7 +421,7 @@ let done = 0;
     try {
       const birds = [...doc.getElementById('wwDialBirds').querySelectorAll('img.ww-dial-bird')];
       const scis = birds.map((b) => b.getAttribute('data-sci'));
-      assert.ok(!scis.includes('Strix varia'), 'art-less owl never rendered as a rim thumbnail');
+      assert.ok(!scis.includes('Strix fictitia'), 'art-less owl never rendered as a rim thumbnail');
       assert.ok(scis.includes('Corvus corax'), 'art-having raven takes a position instead');
       assert.deepStrictEqual(errors, [], 'errors: ' + errors.join('; '));
       console.log('H: art-availability exclusion OK (art-less species never lands on the dial)');

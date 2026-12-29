@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.9.5 — 2026-12-29
+
+### Fixed
+- **No more requests for bird images that don't exist.** The 404s they caused
+  on the Home Assistant server could get viewers banned by intrusion blockers
+  such as CrowdSec. The cached copy of a bird's art is now requested only when
+  the integration's sensors report it, and artwork is checked against the
+  bundled list instead of being probed for.
+
+### Changed
+- Species with no artwork now show a question-mark bird in the collage, atlas
+  and detail popup, instead of being left out or blank.
+- Self-hosted artwork: run `avian/scripts/build_masks.py` and rebuild the card
+  before new illustrations appear.
+- The standalone page no longer uses the Audubon Clock art cache.
+
 ## v1.9.4 — 2026-12-21
 
 ### Changed

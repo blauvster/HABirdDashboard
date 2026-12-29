@@ -24,6 +24,7 @@ Usage:
 from __future__ import annotations
 import argparse
 import base64
+import io
 import json
 import re
 import sys
@@ -59,6 +60,32 @@ def build_tables(illus_dir: Path):
                     bits[i >> 3] |= 1 << (7 - (i & 7))
         masks[slug] = {"w": mw, "h": mh, "bits": base64.b64encode(bytes(bits)).decode()}
     return dims, masks
+
+
+def build_placeholder(path: Path):
+    """The art shown for a species with no illustration. Embedded as a data
+    URI so that showing it never costs a request (or a 404)."""
+    from PIL import Image
+    im = Image.open(path).convert("RGBA")
+    im = im.crop(im.getchannel("A").point(lambda a: 255 if a > ALPHA_ON else 0).getbbox())
+    im.thumbnail((DIM_MAX, DIM_MAX), Image.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, "WEBP", quality=82, method=6)
+    w, h = im.size
+    ms = MASK_MAX / max(w, h)
+    mw, mh = max(1, round(w * ms)), max(1, round(h * ms))
+    px = im.getchannel("A").resize((mw, mh), Image.LANCZOS).load()
+    bits = bytearray((mw * mh + 7) // 8)
+    for y in range(mh):
+        for x in range(mw):
+            if px[x, y] > ALPHA_ON:
+                i = y * mw + x
+                bits[i >> 3] |= 1 << (7 - (i & 7))
+    return {
+        "src": "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode(),
+        "dims": [w, h],
+        "mask": {"w": mw, "h": mh, "bits": base64.b64encode(bytes(bits)).decode()},
+    }
 
 
 def replace_decl(src: str, name: str, value: str) -> str:
@@ -113,6 +140,8 @@ def main() -> int:
     src = args.apt.read_text()
     src = replace_decl(src, "DIMS", dims_json)
     src = replace_decl(src, "MASKS", masks_json)
+    placeholder = build_placeholder(args.illustrations.parent / "placeholder.webp")
+    src = replace_decl(src, "PLACEHOLDER", json.dumps(placeholder, separators=(",", ":")))
     args.apt.write_text(src)
     print(f"patched {args.apt}\nremember to bump SKETCH_VERSION + IMG_VERSION in apt.js")
     return 0

@@ -208,8 +208,7 @@ app = must(app, "window.addEventListener('hashchange', syncRouter);", '__route.o
 app = must(app, 'location.hash', '__route.hash', 8);
 app = must(app, "window.addEventListener('resize',", '__onResize(', 2);
 app = must(app, 'var AV_CFG = window.AV_CONFIG || {};', 'var AV_CFG = __cardConfig || {};');
-app = must(app, "'./assets/illustrations/'", "(__imgBase + 'illustrations/')", 2);
-app = must(app, "'./assets/cutouts/'", "(__imgBase + 'cutouts/')");
+app = must(app, "'./assets/illustrations/'", "(__imgBase + 'illustrations/')");
 
 // Now wrap: IIFE -> named function taking the card's plumbing.
 app = app.replace('(function () {', PREAMBLE);
@@ -232,7 +231,7 @@ const wrapper = `
 // you copied the artwork locally (homeassistant/install.sh layout).
 var HABIRD_CDN_ASSETS = 'https://cdn.jsdelivr.net/gh/adamoberley/HABirdDashboard@HABirdDashboard/avian/assets/';
 
-var HABIRD_VERSION = '1.9.4';
+var HABIRD_VERSION = '1.9.5';
 
 var HABIRD_EDITOR_SCHEMA = [
   { name: 'dashboard', type: 'expandable', flatten: true, title: 'Dashboard', expanded: true, schema: [

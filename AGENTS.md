@@ -155,9 +155,9 @@ caffeinate -i .venv/bin/python avian/scripts/cutout.py   # drop `caffeinate -i` 
 
 **Rebuild masks.** The collage packs birds by their outline, so every species
 needs a 1-bit silhouette mask in `homeassistant/www/masks.js` (`DIMS` + `MASKS`).
-Derived from the cutout PNGs' alpha — **new illustrations don't appear in the
-collage until you run this**, even though the atlas (image-only) already shows
-them:
+Derived from the cutout PNGs' alpha. The app only requests images listed there,
+so **new illustrations show as the question-mark placeholder until you run
+this**:
 
 ```bash
 .venv/bin/python avian/scripts/build_masks.py

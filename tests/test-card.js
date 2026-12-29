@@ -65,12 +65,10 @@ setTimeout(() => {
     // Collage rendered with CDN-based artwork and confidence poses.
     const tiles = [...root.querySelectorAll('.gtile img')];
     assert.strictEqual(tiles.length, 2, 'tiles: ' + tiles.length);
-    // src now tries the local Audubon Clock art cache first; data-real-src
-    // carries the real, pose-specific CDN illustration __birdImgErr falls
-    // to on a cache miss.
+    // No habird sensor reports a cached copy, so the cache is not asked for.
     assert.ok(
-      tiles.every(t => t.getAttribute('src').includes('/local/community/habird_cache/art/')),
-      'tiles try the cache first: ' + tiles.map(t => t.getAttribute('src')));
+      tiles.every(t => t.getAttribute('src') === t.getAttribute('data-real-src')),
+      'tiles use the CDN art: ' + tiles.map(t => t.getAttribute('src')));
     const realSrcs = tiles.map(t => t.getAttribute('data-real-src'));
     assert.ok(realSrcs.some(s => s.startsWith('https://cdn.jsdelivr.net/gh/adamoberley/HABirdDashboard@HABirdDashboard/avian/assets/illustrations/calypte-anna.png')), 'CDN perched: ' + realSrcs);
     assert.ok(realSrcs.some(s => s.includes('illustrations/corvus-corax-2.png')), 'flight pose: ' + realSrcs);
